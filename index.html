@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Evaluación de Redes</title>
+<style>
+  :root{
+    --bg:#0b1220; --panel:#121b2e; --panel2:#18243c; --line:#24344f;
+    --text:#e6edf7; --muted:#93a4bf; --accent:#2dd4bf; --accent2:#60a5fa;
+    --ok:#22c55e; --warn:#f59e0b; --bad:#ef4444;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+  header{padding:28px 20px 0;text-align:center;background:radial-gradient(ellipse at top,#16304a 0%,var(--bg) 70%)}
+  header h1{margin:0;font-size:clamp(1.7rem,4vw,2.5rem)}
+  header h1 span{color:var(--accent)}
+  header p{color:var(--muted);margin:6px 0 18px}
+  nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:0 10px 14px;border-bottom:1px solid var(--line)}
+  nav button{background:transparent;border:1px solid var(--line);color:var(--muted);padding:9px 16px;border-radius:999px;cursor:pointer;font-size:.95rem}
+  nav button:hover{color:var(--text);border-color:var(--accent2)}
+  nav button.active{background:var(--accent);border-color:var(--accent);color:#04201c;font-weight:600}
+  main{max-width:1000px;margin:0 auto;padding:24px 16px 60px}
+  section{display:none;animation:fade .3s}
+  section.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  h2{margin-top:0;color:var(--accent)}
+  .muted{color:var(--muted)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .card h3{margin:0 0 6px;font-size:1.05rem}
+  .metric{cursor:pointer;transition:border-color .2s,transform .2s}
+  .metric:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .metric .more{display:none;margin-top:8px;font-size:.9rem;color:var(--muted)}
+  .metric.open .more{display:block}
+  .tag{display:inline-block;font-size:.75rem;padding:2px 8px;border-radius:999px;background:var(--panel2);color:var(--accent2);margin-bottom:6px}
+  /* OSI */
+  .osi{display:grid;grid-template-columns:minmax(220px,1fr) 1.4fr;gap:16px}
+  @media(max-width:700px){.osi{grid-template-columns:1fr}}
+  .layer{display:flex;align-items:center;gap:10px;padding:11px 14px;margin-bottom:6px;border-radius:10px;cursor:pointer;background:var(--panel);border:1px solid var(--line);transition:all .2s}
+  .layer b{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--panel2);font-size:.85rem}
+  .layer:hover,.layer.active{border-color:var(--accent);background:var(--panel2)}
+  .layer.active b{background:var(--accent);color:#04201c}
+  .chips span{display:inline-block;background:var(--panel2);border:1px solid var(--line);padding:3px 10px;border-radius:999px;margin:3px 4px 3px 0;font-size:.85rem}
+  /* formularios */
+  label{display:block;font-size:.88rem;color:var(--muted);margin-bottom:4px}
+  input,select{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:1rem}
+  input:focus,select:focus{outline:2px solid var(--accent);border-color:transparent}
+  .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
+  .btn{background:var(--accent);color:#04201c;border:none;padding:10px 18px;border-radius:8px;font-weight:600;cursor:pointer;font-size:.95rem}
+  .btn.sec{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+  .btn:disabled{opacity:.5;cursor:wait}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .bar{height:10px;background:var(--panel2);border-radius:999px;overflow:hidden;margin:4px 0 12px}
+  .bar i{display:block;height:100%;width:0;border-radius:999px;transition:width .6s}
+  .score{font-size:3rem;font-weight:700;line-height:1}
+  .result{margin-top:18px}
+  table{width:100%;border-collapse:collapse}
+  td{padding:9px 6px;border-bottom:1px solid var(--line)}
+  td:first-child{color:var(--muted);width:45%}
+  td code{color:var(--accent);font-size:.95rem;word-break:break-all}
+  ul.recs{padding-left:18px;margin:6px 0}
+  ul.recs li{margin-bottom:5px}
+  /* quiz */
+  .progress{height:6px;background:var(--panel2);border-radius:999px;margin:10px 0 18px;overflow:hidden}
+  .progress i{display:block;height:100%;background:var(--accent);transition:width .3s}
+  .opt{display:block;width:100%;text-align:left;margin:8px 0;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);cursor:pointer;font-size:1rem}
+  .opt:hover:not(:disabled){border-color:var(--accent2)}
+  .opt.right{border-color:var(--ok);background:rgba(34,197,94,.15)}
+  .opt.wrong{border-color:var(--bad);background:rgba(239,68,68,.15)}
+  .opt:disabled{cursor:default}
+  .feedback{margin:12px 0;padding:12px;border-radius:10px;background:var(--panel2);display:none}
+  footer{text-align:center;color:var(--muted);font-size:.85rem;padding:20px;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Evaluación de <span>Redes</span></h1>
+  <p>Aprende, mide y pon a prueba tus conocimientos sobre redes de computadoras</p>
+  <nav id="nav">
+    <button class="active" data-tab="inicio">Inicio</button>
+    <button data-tab="osi">Modelo OSI</button>
+    <button data-tab="evaluador">Evaluador de red</button>
+    <button data-tab="subredes">Calculadora de subredes</button>
+    <button data-tab="quiz">Cuestionario</button>
+  </nav>
+</header>
+
+<main>
+  <!-- INICIO -->
+  <section id="inicio" class="active">
+    <h2>¿Qué es evaluar una red?</h2>
+    <p>Evaluar una red consiste en medir su <strong>rendimiento</strong>, <strong>disponibilidad</strong> y <strong>calidad de servicio</strong> para saber si cumple con lo que necesitan sus usuarios. Para hacerlo se usan métricas objetivas. Haz clic en cada tarjeta para ver más detalles.</p>
+    <div class="grid" id="metrics"></div>
+  </section>
+
+  <!-- OSI -->
+  <section id="osi">
+    <h2>Modelo OSI interactivo</h2>
+    <p class="muted">Selecciona una capa para ver su función, protocolos y dispositivos.</p>
+    <div class="osi">
+      <div id="layers"></div>
+      <div class="card" id="layerInfo"></div>
+    </div>
+  </section>
+
+  <!-- EVALUADOR -->
+  <section id="evaluador">
+    <h2>Evaluador de calidad de red</h2>
+    <p class="muted">Ingresa los valores de tu conexión (puedes obtenerlos de un test de velocidad) o mide la latencia aproximada desde este navegador.</p>
+    <div class="card">
+      <div class="form">
+        <div><label>Uso principal</label>
+          <select id="uso">
+            <option value="navegacion">Navegación y correo</option>
+            <option value="video">Videollamadas</option>
+            <option value="gaming">Juegos en línea</option>
+            <option value="streaming">Streaming 4K</option>
+            <option value="empresa">Red empresarial</option>
+          </select></div>
+        <div><label>Latencia (ms)</label><input type="number" id="lat" value="35" min="0"></div>
+        <div><label>Jitter (ms)</label><input type="number" id="jit" value="8" min="0"></div>
+        <div><label>Pérdida de paquetes (%)</label><input type="number" id="loss" value="0.5" min="0" step="0.1"></div>
+        <div><label>Descarga (Mbps)</label><input type="number" id="down" value="50" min="0"></div>
+        <div><label>Subida (Mbps)</label><input type="number" id="up" value="10" min="0"></div>
+      </div>
+      <div class="row">
+        <button class="btn" id="evalBtn">Evaluar red</button>
+        <button class="btn sec" id="measureBtn">Medir latencia aproximada</button>
+        <span class="muted" id="measureMsg"></span>
+      </div>
+    </div>
+    <div class="result card" id="evalResult" style="display:none"></div>
+  </section>
+
+  <!-- SUBREDES -->
+  <section id="subredes">
+    <h2>Calculadora de subredes IPv4</h2>
+    <div class="card">
+      <div class="form">
+        <div><label>Dirección IP</label><input id="ip" value="192.168.10.37"></div>
+        <div><label>Prefijo CIDR (/0 – /32)</label><input type="number" id="cidr" value="26" min="0" max="32"></div>
+      </div>
+      <button class="btn" id="calcBtn">Calcular</button>
+      <span class="muted" id="ipError" style="margin-left:10px;color:var(--bad)"></span>
+    </div>
+    <div class="result card" id="subnetResult"></div>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="quiz">
+    <h2>Cuestionario de redes</h2>
+    <div class="card" id="quizBox"></div>
+  </section>
+</main>
+
+<footer>Evaluación de Redes · Proyecto educativo publicado con GitHub Pages</footer>
+
+<script>
+/* ---------- Pestañas ---------- */
+document.querySelectorAll('#nav button').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('#nav button').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+    b.classList.add('active');
+    document.getElementById(b.dataset.tab).classList.add('active');
+  });
+});
+
+/* ---------- Métricas ---------- */
+const metricas = [
+  {t:'Ancho de banda', tag:'Capacidad', d:'Cantidad máxima de datos que puede transmitir un enlace por segundo.', m:'Se mide en Mbps o Gbps. Es la capacidad teórica, no lo que realmente se obtiene.'},
+  {t:'Throughput', tag:'Rendimiento', d:'Cantidad real de datos transferidos con éxito por unidad de tiempo.', m:'Siempre es menor o igual al ancho de banda por congestión, protocolos y errores.'},
+  {t:'Latencia', tag:'Retardo', d:'Tiempo que tarda un paquete en ir de origen a destino (o ida y vuelta, RTT).', m:'Se mide en milisegundos con herramientas como ping. Menos de 50 ms es muy buena.'},
+  {t:'Jitter', tag:'Variación', d:'Variación de la latencia entre paquetes consecutivos.', m:'Afecta mucho a voz y video. Lo ideal es menos de 30 ms.'},
+  {t:'Pérdida de paquetes', tag:'Fiabilidad', d:'Porcentaje de paquetes que no llegan a su destino.', m:'Por encima del 1% ya se notan cortes en llamadas y juegos.'},
+  {t:'Disponibilidad', tag:'Uptime', d:'Porcentaje de tiempo que la red está operativa.', m:'99,9% equivale a unas 8,7 horas caída al año; 99,99% a unos 52 minutos.'}
+];
+document.getElementById('metrics').innerHTML = metricas.map(x =>
+  `<div class="card metric"><span class="tag">${x.tag}</span><h3>${x.t}</h3><div>${x.d}</div><div class="more">${x.m}</div></div>`).join('');
+document.querySelectorAll('.metric').forEach(c => c.addEventListener('click', () => c.classList.toggle('open')));
+
+/* ---------- Modelo OSI ---------- */
+const osi = [
+  {n:7,name:'Aplicación',f:'Ofrece servicios de red directamente a las aplicaciones del usuario.',p:['HTTP','HTTPS','DNS','FTP','SMTP','DHCP'],d:['Firewall de aplicación','Proxy'],u:'Datos'},
+  {n:6,name:'Presentación',f:'Traduce, cifra y comprime los datos para que la aplicación los entienda.',p:['TLS/SSL','JPEG','ASCII','MPEG'],d:['—'],u:'Datos'},
+  {n:5,name:'Sesión',f:'Establece, mantiene y termina las sesiones de comunicación.',p:['NetBIOS','RPC','PPTP'],d:['—'],u:'Datos'},
+  {n:4,name:'Transporte',f:'Entrega extremo a extremo, control de flujo y de errores.',p:['TCP','UDP'],d:['Firewall','Balanceador de carga'],u:'Segmento'},
+  {n:3,name:'Red',f:'Direccionamiento lógico (IP) y enrutamiento entre redes.',p:['IPv4','IPv6','ICMP','OSPF'],d:['Router','Switch capa 3'],u:'Paquete'},
+  {n:2,name:'Enlace de datos',f:'Direccionamiento físico (MAC) y detección de errores en el enlace.',p:['Ethernet','Wi-Fi 802.11','PPP','ARP'],d:['Switch','Punto de acceso','Bridge'],u:'Trama'},
+  {n:1,name:'Física',f:'Transmite bits a través del medio: cables, fibra o radio.',p:['RJ-45','Fibra óptica','DSL'],d:['Hub','Repetidor','Cables'],u:'Bits'}
+];
+const layersEl = document.getElementById('layers');
+layersEl.innerHTML = osi.map((l,i) => `<div class="layer" data-i="${i}"><b>${l.n}</b>${l.name}</div>`).join('');
+function showLayer(i){
+  const l = osi[i];
+  document.querySelectorAll('.layer').forEach(x => x.classList.toggle('active', +x.dataset.i === i));
+  document.getElementById('layerInfo').innerHTML = `
+    <span class="tag">Capa ${l.n} · Unidad: ${l.u}</span>
+    <h3 style="font-size:1.4rem">${l.name}</h3>
+    <p>${l.f}</p>
+    <p class="muted" style="margin-bottom:4px">Protocolos</p><div class="chips">${l.p.map(x=>`<span>${x}</span>`).join('')}</div>
+    <p class="muted" style="margin-bottom:4px">Dispositivos</p><div class="chips">${l.d.map(x=>`<span>${x}</span>`).join('')}</div>`;
+}
+document.querySelectorAll('.layer').forEach(x => x.addEventListener('click', () => showLayer(+x.dataset.i)));
+showLayer(0);
+
+/* ---------- Evaluador ---------- */
+const perfiles = {
+  navegacion:{lat:100,jit:30,loss:2,down:10,up:2},
+  video:{lat:150,jit:30,loss:1,down:5,up:3},
+  gaming:{lat:50,jit:15,loss:0.5,down:15,up:3},
+  streaming:{lat:200,jit:50,loss:1,down:25,up:1},
+  empresa:{lat:60,jit:20,loss:0.5,down:100,up:50}
+};
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+function menorMejor(v, ideal){
+  if (ideal === 0) return v === 0 ? 100 : 0;
+  const r = v / ideal;
+  if (r <= 0.5) return 100;
+  if (r <= 1) return 100 - (r - 0.5) * 60;
+  return clamp(70 - (r - 1) * 70, 0, 70);
+}
+function mayorMejor(v, ideal){
+  const r = v / ideal;
+  if (r >= 2) return 100;
+  if (r >= 1) return 70 + (r - 1) * 30;
+  return clamp(r * 70, 0, 70);
+}
+const color = s => s >= 85 ? 'var(--ok)' : s >= 70 ? 'var(--accent)' : s >= 50 ? 'var(--warn)' : 'var(--bad)';
+
+document.getElementById('evalBtn').addEventListener('click', evaluar);
+function evaluar(){
+  const uso = document.getElementById('uso').value, p = perfiles[uso];
+  const v = id => Math.max(0, parseFloat(document.getElementById(id).value) || 0);
+  const m = [
+    {k:'Latencia', val:v('lat')+' ms', s:menorMejor(v('lat'),p.lat), w:.25, rec:'Usa conexión por cable, acércate al router o elige servidores más cercanos.'},
+    {k:'Jitter', val:v('jit')+' ms', s:menorMejor(v('jit'),p.jit), w:.15, rec:'Configura QoS en el router y evita descargas pesadas simultáneas.'},
+    {k:'Pérdida de paquetes', val:v('loss')+' %', s:menorMejor(v('loss'),p.loss), w:.25, rec:'Revisa cables, interferencias Wi-Fi y la saturación de la red.'},
+    {k:'Descarga', val:v('down')+' Mbps', s:mayorMejor(v('down'),p.down), w:.25, rec:`Para este uso se recomiendan al menos ${p.down} Mbps de descarga.`},
+    {k:'Subida', val:v('up')+' Mbps', s:mayorMejor(v('up'),p.up), w:.10, rec:`Para este uso se recomiendan al menos ${p.up} Mbps de subida.`}
+  ];
+  const total = Math.round(m.reduce((a,x) => a + x.s * x.w, 0));
+  const nivel = total >= 85 ? 'Excelente' : total >= 70 ? 'Buena' : total >= 50 ? 'Regular' : 'Deficiente';
+  const recs = m.filter(x => x.s < 70).map(x => `<li><strong>${x.k}:</strong> ${x.rec}</li>`).join('');
+  const box = document.getElementById('evalResult');
+  box.style.display = 'block';
+  box.innerHTML = `
+    <div class="row" style="gap:20px;margin-bottom:14px">
+      <div class="score" style="color:${color(total)}">${total}</div>
+      <div><div style="font-size:1.3rem;font-weight:600">Calidad ${nivel}</div><div class="muted">Puntuación sobre 100 para: ${document.getElementById('uso').selectedOptions[0].text}</div></div>
+    </div>
+    ${m.map(x => `<div class="row" style="justify-content:space-between"><span>${x.k} <span class="muted">(${x.val})</span></span><span>${Math.round(x.s)}</span></div>
+      <div class="bar"><i style="background:${color(x.s)}" data-w="${x.s}"></i></div>`).join('')}
+    <h3>Recomendaciones</h3>
+    ${recs ? `<ul class="recs">${recs}</ul>` : '<p class="muted">Tu red cumple con los requisitos para este uso. ¡Bien hecho!</p>'}`;
+  requestAnimationFrame(() => box.querySelectorAll('.bar i').forEach(i => i.style.width = i.dataset.w + '%'));
+}
+
+document.getElementById('measureBtn').addEventListener('click', async () => {
+  const btn = document.getElementById('measureBtn'), msg = document.getElementById('measureMsg');
+  btn.disabled = true; msg.textContent = 'Midiendo…';
+  try {
+    const url = location.href.split('#')[0].split('?')[0];
+    const tiempos = [];
+    for (let i = 0; i < 7; i++) {
+      const t0 = performance.now();
+      await fetch(url + '?t=' + Date.now() + i, {cache:'no-store', method:'HEAD'});
+      tiempos.push(performance.now() - t0);
+    }
+    tiempos.shift(); // descarta la primera (conexión inicial)
+    const prom = tiempos.reduce((a,b) => a + b, 0) / tiempos.length;
+    let jit = 0;
+    for (let i = 1; i < tiempos.length; i++) jit += Math.abs(tiempos[i] - tiempos[i-1]);
+    jit /= (tiempos.length - 1);
+    document.getElementById('lat').value = Math.round(prom);
+    document.getElementById('jit').value = Math.round(jit);
+    const c = navigator.connection;
+    if (c && c.downlink) document.getElementById('down').value = c.downlink;
+    msg.textContent = `Latencia ≈ ${Math.round(prom)} ms, jitter ≈ ${Math.round(jit)} ms (hasta el servidor de esta página).`;
+    evaluar();
+  } catch (e) {
+    msg.textContent = 'La medición funciona cuando la página está publicada en la web (GitHub Pages).';
+  }
+  btn.disabled = false;
+});
+
+/* ---------- Calculadora de subredes ---------- */
+function ipToInt(ip){
+  const p = ip.trim().split('.');
+  if (p.length !== 4) return null;
+  let n = 0;
+  for (const x of p) {
+    if (!/^\d{1,3}$/.test(x) || +x > 255) return null;
+    n = n * 256 + (+x);
+  }
+  return n >>> 0;
+}
+const intToIp = n => [n >>> 24, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join('.');
+const toBin = n => intToIp(n).split('.').map(o => (+o).toString(2).padStart(8,'0')).join('.');
+
+document.getElementById('calcBtn').addEventListener('click', calcular);
+function calcular(){
+  const ip = ipToInt(document.getElementById('ip').value);
+  const cidr = parseInt(document.getElementById('cidr').value, 10);
+  const err = document.getElementById('ipError'), out = document.getElementById('subnetResult');
+  if (ip === null || isNaN(cidr) || cidr < 0 || cidr > 32) {
+    err.textContent = 'Revisa la IP (ej. 192.168.1.10) y el prefijo (0–32).';
+    out.style.display = 'none'; return;
+  }
+  err.textContent = ''; out.style.display = 'block';
+  const mask = cidr === 0 ? 0 : (0xFFFFFFFF << (32 - cidr)) >>> 0;
+  const red = (ip & mask) >>> 0;
+  const bc = (red | (~mask >>> 0)) >>> 0;
+  const total = 2 ** (32 - cidr);
+  const hosts = cidr === 32 ? 1 : cidr === 31 ? 2 : total - 2;
+  const first = cidr >= 31 ? red : red + 1;
+  const last = cidr >= 31 ? bc : bc - 1;
+  const o1 = ip >>> 24;
+  const clase = o1 < 128 ? 'A' : o1 < 192 ? 'B' : o1 < 224 ? 'C' : o1 < 240 ? 'D (multicast)' : 'E (experimental)';
+  const privada = (o1 === 10) || (o1 === 172 && ((ip >>> 16) & 255) >= 16 && ((ip >>> 16) & 255) <= 31) || (o1 === 192 && ((ip >>> 16) & 255) === 168);
+  const tipo = o1 === 127 ? 'Loopback' : privada ? 'Privada' : 'Pública';
+  const filas = [
+    ['Dirección de red', intToIp(red) + '/' + cidr],
+    ['Máscara de subred', intToIp(mask)],
+    ['Wildcard', intToIp(~mask >>> 0)],
+    ['Broadcast', intToIp(bc)],
+    ['Primer host utilizable', intToIp(first)],
+    ['Último host utilizable', intToIp(last)],
+    ['Hosts utilizables', hosts.toLocaleString('es')],
+    ['Total de direcciones', total.toLocaleString('es')],
+    ['Clase / Tipo', clase + ' · ' + tipo],
+    ['IP en binario', toBin(ip)],
+    ['Máscara en binario', toBin(mask)]
+  ];
+  out.innerHTML = `<table>${filas.map(f => `<tr><td>${f[0]}</td><td><code>${f[1]}</code></td></tr>`).join('')}</table>`;
+}
+calcular();
+
+/* ---------- Cuestionario ---------- */
+const preguntas = [
+  {q:'¿Qué métrica mide la variación del retardo entre paquetes?', o:['Latencia','Jitter','Throughput','Ancho de banda'], a:1, e:'El jitter es la variación de la latencia; afecta sobre todo a voz y video.'},
+  {q:'¿Qué herramienta se usa comúnmente para medir la latencia?', o:['ping','ipconfig','nslookup','netstat'], a:0, e:'ping envía mensajes ICMP y mide el tiempo de ida y vuelta (RTT).'},
+  {q:'¿En qué capa del modelo OSI trabaja un router?', o:['Capa 2 – Enlace','Capa 3 – Red','Capa 4 – Transporte','Capa 1 – Física'], a:1, e:'El router enruta paquetes usando direcciones IP, propias de la capa de red.'},
+  {q:'¿Cuántos hosts utilizables tiene una red /24?', o:['256','255','254','128'], a:2, e:'2⁸ = 256 direcciones, menos la de red y la de broadcast = 254.'},
+  {q:'¿Qué protocolo de transporte NO garantiza la entrega?', o:['TCP','UDP','HTTP','FTP'], a:1, e:'UDP no es orientado a conexión ni confirma la entrega; es más rápido pero menos fiable.'},
+  {q:'¿Cuál es la diferencia entre ancho de banda y throughput?', o:['Son lo mismo','El throughput es la tasa real obtenida; el ancho de banda es la capacidad máxima','El ancho de banda se mide en ms','El throughput solo aplica a Wi-Fi'], a:1, e:'El ancho de banda es teórico; el throughput es lo que realmente se transfiere.'},
+  {q:'¿Qué puerto usa HTTPS por defecto?', o:['80','21','443','53'], a:2, e:'HTTPS usa el puerto 443; HTTP el 80 y DNS el 53.'},
+  {q:'¿Cuál de estas direcciones es privada?', o:['8.8.8.8','192.168.1.20','200.10.5.1','172.40.0.1'], a:1, e:'Los rangos privados son 10.0.0.0/8, 172.16.0.0/12 y 192.168.0.0/16.'},
+  {q:'Una disponibilidad del 99,9% equivale aproximadamente a…', o:['5 minutos caída al año','8,7 horas caída al año','3 días caída al año','1 hora caída al mes'], a:1, e:'0,1% de 8.760 horas ≈ 8,76 horas de inactividad anual.'},
+  {q:'¿Qué dispositivo trabaja principalmente con direcciones MAC?', o:['Router','Switch','Hub','Módem'], a:1, e:'El switch reenvía tramas según la dirección MAC (capa 2).'}
+];
+let qi = 0, aciertos = 0;
+const quizBox = document.getElementById('quizBox');
+function renderPregunta(){
+  const p = preguntas[qi];
+  quizBox.innerHTML = `
+    <div class="row" style="justify-content:space-between"><span class="muted">Pregunta ${qi+1} de ${preguntas.length}</span><span class="muted">Aciertos: ${aciertos}</span></div>
+    <div class="progress"><i style="width:${qi / preguntas.length * 100}%"></i></div>
+    <h3 style="font-size:1.2rem">${p.q}</h3>
+    ${p.o.map((o,i) => `<button class="opt" data-i="${i}">${o}</button>`).join('')}
+    <div class="feedback" id="fb"></div>
+    <button class="btn" id="nextBtn" style="display:none">${qi < preguntas.length - 1 ? 'Siguiente' : 'Ver resultado'}</button>`;
+  quizBox.querySelectorAll('.opt').forEach(b => b.addEventListener('click', () => responder(+b.dataset.i)));
+  document.getElementById('nextBtn').addEventListener('click', () => { qi++; qi < preguntas.length ? renderPregunta() : renderFinal(); });
+}
+function responder(i){
+  const p = preguntas[qi], ok = i === p.a;
+  if (ok) aciertos++;
+  quizBox.querySelectorAll('.opt').forEach((b, j) => {
+    b.disabled = true;
+    if (j === p.a) b.classList.add('right');
+    else if (j === i) b.classList.add('wrong');
+  });
+  const fb = document.getElementById('fb');
+  fb.style.display = 'block';
+  fb.innerHTML = `<strong style="color:${ok ? 'var(--ok)' : 'var(--bad)'}">${ok ? '¡Correcto!' : 'Incorrecto.'}</strong> ${p.e}`;
+  document.getElementById('nextBtn').style.display = 'inline-block';
+}
+function renderFinal(){
+  const pct = Math.round(aciertos / preguntas.length * 100);
+  const msj = pct >= 90 ? '¡Excelente dominio de redes!' : pct >= 70 ? 'Buen trabajo, vas muy bien.' : pct >= 50 ? 'Aprobado, pero conviene repasar.' : 'Te recomendamos repasar las secciones de Inicio y Modelo OSI.';
+  quizBox.innerHTML = `
+    <div class="progress"><i style="width:100%"></i></div>
+    <div style="text-align:center">
+      <div class="score" style="color:${color(pct)}">${aciertos}/${preguntas.length}</div>
+      <p style="font-size:1.2rem">${pct}% · ${msj}</p>
+      <button class="btn" id="retry">Intentar de nuevo</button>
+    </div>`;
+  document.getElementById('retry').addEventListener('click', () => { qi = 0; aciertos = 0; renderPregunta(); });
+}
+renderPregunta();
+</script>
+</body>
+</html>
